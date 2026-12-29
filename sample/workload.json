@@ -1,0 +1,21 @@
+{
+  "scope": "loopback HTTP; synthetic UTF-8 documents, 15 units each, OCR off",
+  "database": "PostgreSQL",
+  "client_threads": 16,
+  "duplicate_requests": 48,
+  "distinct_jobs_for_duplicates": 1,
+  "new_requests_after_first": 24,
+  "admitted_after_first": 11,
+  "rejected_429": 13,
+  "second_tenant_admitted_while_first_full": 12,
+  "nodes": 2,
+  "slots_per_node": 2,
+  "running_limit_per_tenant": 2,
+  "sampled_peak_running": [
+    2,
+    2
+  ],
+  "jobs_completed": 24,
+  "units_verified_in_order": 360,
+  "seconds_after_starting_workers": 7.75
+}
