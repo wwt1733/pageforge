@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>PageForge · 文档解析工作台</title>
+        <link rel="icon" href="assets/mark.svg" />
+        <link rel="stylesheet" href="assets/site.css" />
+        <script defer src="assets/console.js"></script>
+    </head>
+    <body>
+        <header>
+            <div class="wrap">
+                <div class="brand">
+                    <svg viewBox="0 0 36 36" class="mark" aria-hidden="true">
+                        <path d="M4 9h20v24H4Z" fill="#9ec4ff" />
+                        <path d="M10 3h15l7 7v17H10Z" fill="#f9fbff" />
+                        <path
+                            d="M16 15h10m-10 5h7"
+                            stroke="#244da8"
+                            stroke-width="2.6"
+                            stroke-linecap="round"
+                        /></svg
+                    ><b>PageForge</b>
+                </div>
+                <span class="subtitle">文档解析工作台</span>
+                <div id="live" class="row push small"><i class="light"></i><span>连接中</span></div>
+                <button id="login">访问密钥</button>
+            </div>
+        </header>
+        <main class="wrap">
+            <div class="mast">
+                <div>
+                    <div class="kicker">Document workspace</div>
+                    <h1>文档解析与校对</h1>
+                    <p class="muted">批量导入文件，核对提取的正文，按文档导出 Markdown。</p>
+                </div>
+                <div class="actions">
+                    <button id="example">载入示例文档</button><button id="refresh">刷新状态</button>
+                </div>
+            </div>
+            <div class="error" role="alert" id="error" hidden></div>
+            <section class="panel strip" id="stats" aria-label="处理情况"></section>
+            <div class="desk">
+                <aside class="stack">
+                    <section class="panel pad">
+                        <input id="files" type="file" multiple hidden /><button id="drop">
+                            <svg
+                                width="30"
+                                height="30"
+                                viewBox="0 0 32 32"
+                                fill="none"
+                                stroke="currentColor"
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                aria-hidden="true"
+                            >
+                                <path d="M5 21v5h22v-5 M16 21V5 M9 12l7-7 7 7" /></svg
+                            ><strong>选择文件或拖放到这里</strong><small id="limit">PDF · Office · TXT</small>
+                        </button>
+                        <div class="between switches">
+                            <label class="row" for="ocr"
+                                ><input type="checkbox" id="ocr" disabled />扫描页 OCR</label
+                            ><span id="ocrHint" class="muted small"></span>
+                        </div>
+                    </section>
+                    <section class="panel">
+                        <div class="ph between">
+                            <h2>最近任务</h2>
+                            <select id="filter" aria-label="任务筛选">
+                                <option value="all">全部状态</option>
+                                <option value="active">处理中</option>
+                                <option value="done">已完成</option>
+                                <option value="other">失败或取消</option>
+                            </select>
+                        </div>
+                        <div id="queue" class="scroll" aria-label="任务列表"></div>
+                    </section>
+                </aside>
+                <section class="panel inspect" aria-label="解析详情">
+                    <div class="ph between">
+                        <div class="filemeta">
+                            <div class="row">
+                                <h2 id="filename">选择一份文档</h2>
+                                <span id="phase"></span>
+                            </div>
+                            <small class="mono muted" id="meta"></small>
+                        </div>
+                        <div class="actions">
+                            <button id="halt" hidden>取消任务</button
+                            ><button id="retry" hidden>重新排队</button
+                            ><button class="primary" id="download" hidden>导出 Markdown ↓</button>
+                        </div>
+                    </div>
+                    <div class="between tabs">
+                        <div class="actions">
+                            <button id="result" aria-pressed="true">提取正文</button
+                            ><button id="log" aria-pressed="false">执行记录</button>
+                        </div>
+                        <div class="actions" id="pager" hidden>
+                            <button id="prev" aria-label="上一页">‹</button
+                            ><span id="ordinal" class="small mono"></span
+                            ><button id="next" aria-label="下一页">›</button>
+                        </div>
+                    </div>
+                    <div id="canvas">
+                        <div class="empty welcome">
+                            <div class="paper-icon" aria-hidden="true"></div>
+                            <h2>在这里核对解析结果</h2>
+                            <p>从左侧选择文件，或点击「载入示例文档」体验多页校对。</p>
+                        </div>
+                    </div>
+                </section>
+            </div>
+            <footer>
+                只显示当前空间最近 50 条任务。PDF 按页、工作簿按表、幻灯片按张展示，Word
+                按段落和表格顺序合并。请仅上传有权处理的文件。
+            </footer>
+        </main>
+        <dialog id="auth">
+            <form id="access">
+                <h2>连接服务</h2>
+                <label
+                    >访问密钥<input
+                        type="password"
+                        id="secret"
+                        autocomplete="off"
+                        placeholder="本机免密模式可留空"
+                /></label>
+                <p class="muted small">密钥仅保存在当前页面内存，刷新页面后清除。</p>
+                <div class="actions">
+                    <button type="button" id="cancel">取消</button
+                    ><button type="submit" class="primary push">连接</button>
+                </div>
+            </form>
+        </dialog>
+    </body>
+</html>
