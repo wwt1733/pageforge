@@ -1,0 +1,4 @@
+-r requirements.txt
+moto[s3]>=5.1,<6
+flask>=3.1,<4
+flask-cors>=5,<8

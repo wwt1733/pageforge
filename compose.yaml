@@ -1,0 +1,59 @@
+x-service: &base
+  build:
+    context: .
+    args:
+      INSTALL_OCR: ${ENABLE_OCR:-0}
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:size=384m,mode=1777"]
+  volumes: ["inputs:/app/var"]
+  init: true
+  cap_drop: ["ALL"]
+  security_opt: ["no-new-privileges:true"]
+  depends_on:
+    postgres: {condition: service_healthy}
+  stop_grace_period: 45s
+x-common: &config
+  DATABASE_URL: postgresql://pages:${POSTGRES_PASSWORD:?run python checks/setup_env.py}@postgres:5432/pages
+  ENABLE_OCR: ${ENABLE_OCR:-0}
+services:
+  api:
+    <<: *base
+    command: ["api"]
+    ports: ["127.0.0.1:8211:8211"]
+    environment:
+      <<: *config
+      TENANT_KEYS: team=${TENANT_KEY:?missing tenant key}
+      BIND_ADDRESS: 0.0.0.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8211/ready',timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 18
+  worker:
+    <<: *base
+    command: ["worker"]
+    mem_limit: 2g
+    pids_limit: 192
+    environment:
+      <<: *config
+      WORKERS: ${WORKERS:-2}
+      OMP_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      JOB_TIMEOUT: ${JOB_TIMEOUT:-120}
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: pages
+      POSTGRES_USER: pages
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run python checks/setup_env.py}
+    volumes: ["database:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pages -d pages"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+volumes:
+  database:
+  inputs:

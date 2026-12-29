@@ -3,7 +3,7 @@
 import hashlib
 import os
 import re
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from tempfile import NamedTemporaryFile
@@ -23,15 +23,17 @@ def client(storage: Location):
     import boto3
     from botocore.config import Config
 
-    return boto3.client(
-        "s3",
-        endpoint_url=storage.endpoint or None,
-        config=Config(
-            connect_timeout=4,
-            read_timeout=10,
-            retries={"max_attempts": 2},
-            s3={"addressing_style": "path"},
-        ),
+    return closing(
+        boto3.client(
+            "s3",
+            endpoint_url=storage.endpoint or None,
+            config=Config(
+                connect_timeout=4,
+                read_timeout=10,
+                retries={"max_attempts": 2},
+                s3={"addressing_style": "path"},
+            ),
+        )
     )
 
 
@@ -85,20 +87,31 @@ def save(storage: Location, tenant: str, source: BinaryIO, limit: int, *, prefli
         temp.unlink(missing_ok=True)
 
 
+def _download(storage, obj, job, output):
+    from botocore.exceptions import BotoCoreError, ClientError
+
+    try:
+        with client(storage) as s3:
+            res = s3.get_object(Bucket=storage.bucket, Key=obj)
+            with closing(res["Body"]) as body:
+                if res["ContentLength"] != job["size_bytes"]:
+                    raise OSError("object length mismatch")
+                for chunk in body.iter_chunks(256 * 1024):
+                    output.write(chunk)
+    except (BotoCoreError, ClientError) as exc:
+        # A failed read is a storage failure, never a malformed document.
+        raise OSError("object store unavailable") from exc
+
+
 @contextmanager
 def fetch(storage: Location, job):
     obj = key(job["tenant"], job["digest"])
     temp = None
     try:
         if storage.bucket:
-            with NamedTemporaryFile(delete=False) as output, client(storage) as s3:
+            with NamedTemporaryFile(delete=False) as output:
                 temp = Path(output.name)
-                res = s3.get_object(Bucket=storage.bucket, Key=obj)
-                with res["Body"] as body:
-                    if res["ContentLength"] != job["size_bytes"]:
-                        raise OSError("object length mismatch")
-                    for chunk in body.iter_chunks(256 * 1024):
-                        output.write(chunk)
+                _download(storage, obj, job, output)
             path = temp
         else:
             path = storage.root / obj

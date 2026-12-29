@@ -1,0 +1,10 @@
+*
+!requirements.txt
+!requirements-ocr.txt
+!web
+!web/**
+!pageforge
+!pageforge/**
+**/__pycache__/**
+**/*.pyc
+**/.env*
