@@ -41,7 +41,7 @@ def key(tenant, digest):
     return f"inputs/{tenant}/{digest[:2]}/{digest}"
 
 
-def save(storage: Location, tenant: str, source: BinaryIO, limit: int):
+def save(storage: Location, tenant: str, source: BinaryIO, limit: int, *, preflight=None):
     storage.root.mkdir(parents=True, exist_ok=True)
     size = 0
     fingerprint = hashlib.sha256()
@@ -60,6 +60,8 @@ def save(storage: Location, tenant: str, source: BinaryIO, limit: int):
             f.flush()
             os.fsync(f.fileno())
         digest = fingerprint.hexdigest()
+        if preflight is not None:
+            preflight(digest)
         obj = key(tenant, digest)
         if storage.bucket:
             with temp.open("rb") as f, client(storage) as s3:

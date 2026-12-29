@@ -86,22 +86,34 @@ class Queue:
         if used["n"] >= self.limits.capacity:
             raise Rejected("queue_full", 429)
 
+    def _admission(self, tx, tenant, kind, sha256, ocr, key):
+        existing = tx.one(
+            "SELECT id FROM pf_job WHERE tenant=? AND digest=? AND file_kind=? AND ocr=?",
+            (tenant, sha256, kind, int(ocr)),
+        )
+        bound = (
+            tx.one("SELECT job_id FROM pf_request WHERE tenant=? AND request_key=?", (tenant, key))
+            if key
+            else None
+        )
+        if bound and (not existing or bound["job_id"] != existing["id"]):
+            raise Rejected("idempotency_conflict")
+        if not existing:
+            self._admit(tx, tenant)
+        return existing, bound
+
+    def preflight(self, tenant, kind, sha256, ocr, key):
+        # Fail cheap before persisting an object. This is not a reservation.
+        # submit() repeats the checks under the tenant lock after storage I/O.
+        with self.db.tx() as tx:
+            _tenant_lock(tx, tenant)
+            self._admission(tx, tenant, kind, sha256, ocr, key)
+
     def submit(self, tenant, filename, kind, sha256, size, ocr, key):
         with self.db.tx() as tx:
             _tenant_lock(tx, tenant)
-            existing = tx.one(
-                "SELECT id FROM pf_job WHERE tenant=? AND digest=? AND file_kind=? AND ocr=?",
-                (tenant, sha256, kind, int(ocr)),
-            )
-            bound = (
-                tx.one("SELECT job_id FROM pf_request WHERE tenant=? AND request_key=?", (tenant, key))
-                if key
-                else None
-            )
-            if bound and (not existing or bound["job_id"] != existing["id"]):
-                raise Rejected("idempotency_conflict")
+            existing, bound = self._admission(tx, tenant, kind, sha256, ocr, key)
             if not existing:
-                self._admit(tx, tenant)
                 jid = uuid4().hex
                 now = tx.now()
                 tx.execute(
